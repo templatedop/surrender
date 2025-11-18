@@ -1,0 +1,74 @@
+flowchart TD
+    A0([Start]) --> A1[Customer submits surrender request]
+    
+    %% INDEXING & ELIGIBILITY
+    A1 --> A2[Indexing: Enter Policy Details]
+    A2 --> A3{Core Eligibility Check}
+    
+    A3 -->|No: Policy < 3 years| A3A[Reject: Minimum 3 yrs not completed]
+    A3 -->|No: Product not allowed| A3B[Reject: Not eligible for surrender]
+    A3 -->|No: Status not eligible| A3C[Reject: Invalid status]
+    A3 -->|No: Death Claim pending| A3D[Reject: Claim already initiated]
+    A3 -->|No: Auto Surrender PAS/TAS| A3E[Reject: Auto-surrender in progress]
+    A3 -->|Yes| A4[Check Policy Status]
+    
+    %% POLICY STATUS HANDLING
+    A4 --> A5{Policy Status?}
+    A5 -->|AP| A6[Proceed to Calculation]
+    A5 -->|AN| A6
+    A5 -->|AL/IL/VL| A9[Reject: Policy must be revived separately]
+    A5 -->|TD/TM/TR| A9
+    A5 -->|PAS/TAS| A9
+    
+    %% SURRENDER CALCULATION ENGINE
+    subgraph CALC [Surrender Calculation]
+        A6 --> B1[Calculate Paid-Up Value]
+        B1 --> B2{Policy term ≥ 5 years?}
+        B2 -->|Yes| B3[Calculate Revisionary Bonus]
+        B2 -->|No| B4[Bonus = 0]
+        B3 --> B5[PUV + Bonus]
+        B4 --> B5
+        B5 --> B6[Apply Surrender Factor]
+        B6 --> B7{Policy Type?}
+        B7 -->|YS| B8[Apply Equivalent Age Factor]
+        B7 -->|Standard| B9[Apply Standard Factor]
+        B8 --> B11[Final Surrender Value]
+        B9 --> B11
+    end
+
+    %% ASSIGNMENT HANDLING
+    B11 --> AS1{Assigned Policy?}
+    AS1 -->|Absolute| AS2[Split payout equally among assignees]
+    AS1 -->|Conditional| AS3[Pay consideration to assignee; balance to insured]
+    AS1 -->|No| AS4[Proceed]
+
+    AS2 --> A11[Proceed to Loan Check]
+    AS3 --> A11
+    AS4 --> A11
+
+    %% FINANCIAL ADJUSTMENTS
+    A11 --> C1{Loan Outstanding?}
+    C1 -->|Yes| C2[Deduct Loan + Interest]
+    C1 -->|No| C3[No Loan Deductions]
+
+    C2 --> C4[Merge]
+    C3 --> C4
+    
+    C4 --> C8[Net Payable Amount]
+    
+    %% APPROVAL & CONSENT
+    C8 --> D1[Approver Reviews Surrender Quote]
+    D1 --> D2{Approve?}
+    D2 -->|No| D3[Reject Request]
+    D2 -->|Yes| D4[Customer Consent Required]
+    
+    D4 --> D5{Consent Received?}
+    D5 -->|No| D6[Cancel Surrender]
+    D5 -->|Yes| D7[Proceed to Disbursement]
+    
+    %% DISBURSEMENT & CLOSURE
+    D7 --> E1[Stop Premium Recovery]
+    E1 --> E2[Update PTD to month-end]
+    E2 --> E3[Generate Sanction Order]
+    E3 --> E4[Release Payment]
+    E4 --> Z1([End: Surrender Completed])

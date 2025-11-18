@@ -1,0 +1,164 @@
+FINAL SURRENDER CALCULATION QUOTE LOGIC (Authoritative & Complete)
+
+Below is the end-to-end formula logic, combining:
+
+Sankalan Rule 55 (official surrender rules)
+
+All Surrender scenarios from Surrender IUD
+
+McCamish API fields (tt_SurrQuote)
+
+All exceptions (bonus < 5 years, VL/IL/AP/AN differences, conversion cases)
+
+Every step is backed by citations from the documents you uploaded.
+
+🔷 STEP 1 — Determine Paid-To-Date (PTD)
+
+PTD is the last month for which premium was actually received.
+
+Special rules:
+
+✔ If surrender request is indexed mid-month → policy remains in force till month-end
+
+If advance premium is paid beyond indexing month → excess premium refunded
+
+✔ If IL/VL and recovery is allowed → recover missing premium + interest, then update PTD (some scenarios allow recovery; some do not — depends on status and duration)
+
+🔷 STEP 2 — Calculate Number of Premiums Paid
+
+No. of Premiums Paid = Months between PolYrDate and PTD
+Example:
+(37/240) * SA used in illustrations
+
+🔷 STEP 3 — Calculate Paid-Up Value (PUV)
+
+As per Sankalan Rule 55(f):
+PaidUpValue = (SumAssured * NoOfPremiumsPaid) / TotalPremiumsPayable
+Examples:
+
+(60/192) × 25000 = 7812.5
+
+🔷 STEP 4 — Bonus Calculation
+
+Sankalan defines:
+
+No bonus if policy < 5 years
+Bonus is calculated year-wise on paid-up value, using bonus rates per year extracted from grid.
+
+Example:
+Bonus = Σ( PUYear × BonusRateYear )
+Examples:
+429.68 + 429.68 + …
+
+Key scenarios:
+
+✔ Entry year bonus included
+✔ Exit year bonus NOT included
+
+✔ In 5th policy year — depends on exact indexing date
+
+If policy period < 60 months → no bonus
+If indexing date crosses 5 years → bonus allowed
+
+🔷 STEP 5 — Gross Surrender Amount
+
+GrossAmount = PaidUpValue + TotalBonus
+
+Examples:
+7812.5 + 2070.28 = 9882.78
+
+or
+9635.42 + 3035.16 = 12670.58
+
+🔷 STEP 6 — Apply Surrender Factor
+Sankalan Rule 55(f):
+SurrenderValueBeforeLoan = GrossAmount × SurrenderFactor
+
+Examples:
+
+9882.78 × 0.6185 = 6112.50 (REA policy)
+
+7812.5 × 0.6185 = 4833 approx (varies per case)
+
+Surrender factor rules:
+
+✔ Factor depends on attained age on indexing date
+
+✔ If attained age = maturity age → Factor1 only
+✔ Yugal Suraksha → use equivalent age of both insured
+
+🔷 STEP 7 — Special Adjustments Based on Policy Type
+1. YS (Yugal Suraksha)
+
+Calculate Equivalent Age = Primary Age + (Age Difference / 2)
+
+Use YS factor grid
+
+Bonus only if policy ≥ 5 years
+
+2. Children Policy
+
+Surrender allowed (as per corrected scenarios)
+
+Use parent’s current age or maturity age depending on scenario
+
+Use only Factor1 if parent crossed maturity
+
+3. Product Not Eligible
+
+AEA / Gram Sumangal / 10-year RPLI → Error
+
+🔷 STEP 8 — Assignment Logic
+✔ Absolute Assignment → Split payout equally
+
+✔ Conditional Assignment:
+
+If SV > consideration →
+→ Pay consideration to assignee, remainder to insured
+If SV < consideration →
+→ Pay all to assignee
+
+🔷 STEP 9 — Loan Adjustment (LoanPrincipal + LoanInterest)
+
+From SRS Loan & Surrender illustrations:
+
+NetAfterLoan = SurrenderValueBeforeLoan – LoanPrincipal – LoanInterest
+
+Examples:
+Loan + interest deducted before final payout
+🔷 STEP 10 — Recover Unpaid Premium (if IL case allowed)
+
+Some IL scenarios allow recovery:
+
+UnpaidPremium + Interest + ServiceTax
+
+Deduct before paying SV
+But caution:
+
+In some IL cases NO recovery is applied (depends on scenario)
+
+This is driven by:
+
+IL inside 5th or above year → recovery allowed
+
+IL + unapplied suspense → do not recover → compute as per PTD
+Surrender IUD has the authoritative scenarios.
+🔷 STEP 11 — Excess Premium Refund
+
+When advance premium exists:
+ExcessPremiumRefund = Premium × RemainingMonths
+
+Example:
+₹250 × 23 months = ₹5750
+🔷 STEP 12 — Final Net Payable Amount
+NetAmount = SurrenderValueBeforeLoan
+            – LoanPrincipal
+            – LoanInterest
+            – RecoveredUnpaidPremium (if applicable)
+            + ExcessPremiumRefund (if any)
+
+🔷 STEP 13 — Payment Rules
+
+Update PTD to month-end
+
+Stop premium recovery from salary

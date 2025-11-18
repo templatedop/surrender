@@ -1,0 +1,87 @@
+flowchart TD
+
+%% ========== WORKFLOW START ==========
+A0([Start SurrenderWorkflow]) --> A1[Activity: Fetch Policy Summary]
+
+%% --- ELIGIBILITY CHECKS ---
+A1 --> A2{Eligibility Check}
+
+A2 -->|Fail: < 3 years| A2A[Fail Workflow: Duration not met]
+A2 -->|Fail: Product not eligible| A2B[Fail Workflow: Not allowed for surrender]
+A2 -->|Fail: Status not eligible| A2C[Fail Workflow: Invalid status]
+A2 -->|Fail: Death Claim Pending| A2D[Fail Workflow: Claim already filed]
+A2 -->|Fail: PAS or TAS| A2E[Fail Workflow: Auto-surrender in progress]
+
+A2 -->|Eligible| A3[Continue]
+
+%% --- WAIT FOR INDEXER ---
+A3 --> A4[Wait Signal: IndexerSubmitted]
+A4 --> A5[Activity: SaveIndexingData]
+
+%% --- WAIT FOR DATA ENTRY (DE) ---
+A5 --> B1[Wait Signal: DESubmitted]
+B1 --> B2[Activity: ValidateDEData]
+
+B2 --> B3{DE OK?}
+B3 -->|No| B3A[Signal: DE_ReworkRequested] --> B1
+B3 -->|Yes| B4[Continue]
+
+%% --- WAIT FOR QC ---
+B4 --> C1[Wait Signal: QCSubmitted]
+C1 --> C2[Activity: ValidateQCData]
+
+C2 --> C3{QC Pass?}
+C3 -->|No| C3A[Signal: QC_ReworkRequested] --> B1
+C3 -->|Yes| C4[Continue]
+
+%% --- SYSTEM SURRENDER QUOTE ---
+C4 --> D1[Activity: FetchSurrenderQuote]
+D1 --> D2[Activity: ComputePaidUpBonusAndFactor]
+
+%% --- ASSIGNMENT HANDLING ---
+D2 --> AS1{Assigned Policy?}
+AS1 -->|Absolute| AS2[Compute Equal Split For Assignees]
+AS1 -->|Conditional| AS3[Compute Consideration Deduction]
+AS1 -->|No| AS4[No Assignment Related Changes]
+
+AS2 --> L0[Loan Check]
+AS3 --> L0
+AS4 --> L0
+
+%% --- LOAN DEDUCTION ---
+L0 --> L1{Loan Outstanding?}
+L1 -->|Yes| L2[Activity: DeductLoanAndInterest]
+L1 -->|No| L3[Skip Loan Deduction]
+
+L2 --> L4[Merge]
+L3 --> L4
+
+%% --- FINAL NET PAYABLE ---
+L4 --> F0[Activity: ComputeNetPayableAmount]
+
+%% --- APPROVER REVIEW ---
+F0 --> E1[Wait Signal: ApproverDecision]
+E1 --> E2{Approved?}
+E2 -->|No| E2A[Fail Workflow: Request Rejected]
+E2 -->|Yes| E3[Continue]
+
+%% --- CUSTOMER CONSENT ---
+E3 --> E4[Wait Signal: CustomerConsent]
+E4 --> E5{Consent Received?}
+E5 -->|No| E5A[Cancel Surrender]
+E5 -->|Yes| E6[Continue]
+
+%% --- PRE-DISBURSEMENT PROCESS ---
+E6 --> P1[Activity: StopPremiumRecovery]
+P1 --> P2[Activity: UpdatePaidToDateToMonthEnd]
+
+%% --- DISBURSEMENT ---
+P2 --> D7[Activity: PrepareDisbursementPayload]
+D7 --> D8[Activity: TriggerDisbursementAPI]
+
+D8 --> D9{Payment Success?}
+D9 -->|No| D9A[Retry or MarkForManualIntervention]
+D9 -->|Yes| D10[Activity: UpdatePolicyStatusPaid]
+
+%% --- END WORKFLOW ---
+D10 --> Z1([End: Surrender Completed])
